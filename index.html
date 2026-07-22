@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CBU Marketplace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F7F5EF; --ink:#1C2321; --ink-soft:#5B5F58;
+    --marigold:#E8A33D; --marigold-dark:#C7822A; --green:#2F5233; --clay:#B94630;
+    --line:#DCD5C2; --card:#FFFFFF; --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Work Sans',sans-serif;-webkit-font-smoothing:antialiased;}
+  .display{font-family:'Archivo Black',sans-serif;}
+  button{font-family:inherit;cursor:pointer;}
+  input,select,textarea{font-family:inherit;}
+  a{color:inherit;}
+
+  header{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--line);}
+  .header-inner{max-width:1100px;margin:0 auto;padding:14px 16px 10px;}
+  .brand-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;}
+  .brand{font-size:20px;letter-spacing:-0.02em;display:flex;align-items:baseline;gap:6px;}
+  .brand span{color:var(--marigold-dark);}
+  .acct-btn{background:var(--ink);color:var(--bg);border:none;border-radius:20px;padding:9px 16px;font-weight:600;font-size:13px;white-space:nowrap;}
+  .search-row{display:flex;gap:8px;}
+  .search-row input[type=text]{flex:1;padding:11px 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);font-size:14px;outline:none;}
+  .search-row input[type=text]:focus{border-color:var(--green);}
+  .filter-toggle{border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:11px 14px;font-size:13px;font-weight:600;color:var(--ink-soft);}
+  .filter-toggle.active{border-color:var(--green);color:var(--green);}
+
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{flex:none;padding:7px 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);font-size:13px;font-weight:500;color:var(--ink-soft);white-space:nowrap;}
+  .chip.active{background:var(--green);border-color:var(--green);color:#fff;}
+
+  .price-filter{display:none;gap:10px;padding:10px 0 4px;align-items:center;}
+  .price-filter.open{display:flex;}
+  .price-filter input{width:90px;padding:8px 10px;border-radius:8px;border:1.5px solid var(--line);font-size:13px;}
+  .price-filter span{color:var(--ink-soft);font-size:13px;}
+  .price-filter button{margin-left:auto;background:none;border:none;color:var(--clay);font-size:13px;font-weight:600;text-decoration:underline;}
+
+  .hero{max-width:1100px;margin:18px auto 4px;padding:0 16px;}
+  .hero h1{font-size:22px;margin:0 0 4px;line-height:1.15;}
+  .hero p{margin:0;color:var(--ink-soft);font-size:14px;max-width:520px;}
+
+  main{max-width:1100px;margin:0 auto;padding:18px 16px 80px;}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+  @media(min-width:640px){.grid{grid-template-columns:repeat(3,1fr);}}
+  @media(min-width:900px){.grid{grid-template-columns:repeat(4,1fr);}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;position:relative;text-align:left;padding:0;}
+  .card-photo{width:100%;aspect-ratio:1/1;object-fit:cover;background:#EDE9DC;display:block;}
+  .card-body{padding:10px 10px 12px;}
+  .card-cat{font-size:10px;text-transform:uppercase;letter-spacing:0.04em;color:var(--green);font-weight:700;margin-bottom:3px;}
+  .card-name{font-size:14px;font-weight:600;line-height:1.25;margin-bottom:6px;min-height:2.2em;}
+  .card-seller{font-size:11.5px;color:var(--ink-soft);margin-top:6px;}
+  .tag{display:inline-block;background:var(--marigold);color:var(--ink);font-family:'Archivo Black',sans-serif;font-size:13px;padding:4px 10px 4px 14px;border-radius:3px;transform:rotate(-2deg);position:relative;}
+  .tag::before{content:'';position:absolute;left:4px;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:var(--bg);border:1px solid rgba(0,0,0,0.15);}
+  .sold-stamp{position:absolute;top:10px;right:10px;background:var(--clay);color:#fff;font-family:'Archivo Black',sans-serif;font-size:11px;padding:4px 9px;border-radius:4px;transform:rotate(4deg);letter-spacing:0.03em;}
+
+  .empty{grid-column:1/-1;text-align:center;padding:60px 16px;color:var(--ink-soft);}
+  .empty h3{color:var(--ink);font-size:16px;margin-bottom:6px;}
+
+  .overlay{position:fixed;inset:0;background:rgba(28,35,33,0.55);display:none;align-items:flex-end;justify-content:center;z-index:100;}
+  .overlay.open{display:flex;}
+  .sheet{background:var(--bg);width:100%;max-width:520px;max-height:92vh;overflow-y:auto;border-radius:16px 16px 0 0;padding:20px 18px 28px;position:relative;}
+  @media(min-width:640px){.overlay{align-items:center;} .sheet{border-radius:16px;}}
+  .sheet-close{position:absolute;top:14px;right:14px;background:var(--line);border:none;width:30px;height:30px;border-radius:50%;font-size:16px;line-height:1;color:var(--ink);}
+  .sheet h2{font-size:18px;margin:2px 0 16px;padding-right:30px;}
+
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:5px;}
+  .field input,.field select,.field textarea{width:100%;padding:11px 12px;border-radius:8px;border:1.5px solid var(--line);font-size:14px;background:#fff;outline:none;}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--green);}
+  .field textarea{resize:vertical;min-height:80px;}
+  .field .hint{font-size:11.5px;color:var(--ink-soft);margin-top:4px;}
+  .btn-primary{width:100%;background:var(--green);color:#fff;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:14px;margin-top:4px;}
+  .btn-primary:disabled{opacity:0.5;}
+  .btn-secondary{width:100%;background:transparent;color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:12px;font-weight:600;font-size:13px;margin-top:8px;}
+  .btn-link{background:none;border:none;color:var(--green);font-weight:600;font-size:12.5px;text-decoration:underline;padding:0;}
+  .tabs{display:flex;gap:6px;margin-bottom:16px;background:var(--line);border-radius:10px;padding:3px;}
+  .tabs button{flex:1;padding:9px;border:none;background:none;border-radius:8px;font-weight:600;font-size:13px;color:var(--ink-soft);}
+  .tabs button.active{background:#fff;color:var(--ink);}
+  .form-error{color:var(--clay);font-size:12.5px;margin:-6px 0 12px;}
+
+  .photo-drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--ink-soft);font-size:13px;position:relative;background:#fff;}
+  .photo-drop img{max-width:100%;max-height:160px;border-radius:6px;display:block;margin:0 auto 8px;}
+  .photo-drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+
+  .detail-photo{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;background:#EDE9DC;margin-bottom:14px;}
+  .detail-cat{font-size:11px;text-transform:uppercase;letter-spacing:0.04em;color:var(--green);font-weight:700;margin-bottom:6px;}
+  .detail-name{font-size:19px;font-weight:700;margin-bottom:10px;}
+  .detail-desc{font-size:14px;line-height:1.5;color:var(--ink-soft);margin:14px 0;white-space:pre-wrap;}
+  .detail-seller{font-size:13px;color:var(--ink-soft);border-top:1px solid var(--line);padding-top:12px;margin-top:12px;}
+  .owner-actions{display:flex;gap:8px;margin-top:14px;}
+  .owner-actions button{flex:1;padding:10px;border-radius:8px;font-size:13px;font-weight:600;border:1.5px solid var(--line);background:#fff;}
+  .owner-actions .danger{color:var(--clay);border-color:var(--clay);}
+
+  .dash-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+  .dash-phone{font-size:12.5px;color:var(--ink-soft);margin-bottom:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .dash-section-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-soft);margin:18px 0 8px;}
+  .dash-list{display:flex;flex-direction:column;gap:10px;}
+  .dash-item{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;align-items:center;}
+  .dash-item img{width:56px;height:56px;object-fit:cover;border-radius:6px;background:#EDE9DC;flex:none;}
+  .dash-item-body{flex:1;min-width:0;}
+  .dash-item-body .n{font-weight:600;font-size:13.5px;}
+  .dash-item-body .p{font-size:12.5px;color:var(--ink-soft);}
+  .dash-item-actions{display:flex;gap:6px;flex-wrap:wrap;}
+  .dash-item-actions button{background:none;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:11px;font-weight:600;color:var(--ink-soft);}
+
+  .fab{position:fixed;bottom:20px;right:20px;background:var(--marigold);color:var(--ink);border:none;border-radius:28px;padding:14px 20px;font-weight:700;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,0.18);z-index:30;}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:13px;z-index:200;opacity:0;pointer-events:none;transition:opacity 0.25s;}
+  .toast.show{opacity:1;}
+
+  .loading{grid-column:1/-1;text-align:center;padding:60px 0;color:var(--ink-soft);font-size:13px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand-row">
+      <div class="brand display">CBU<span>MARKET</span></div>
+      <button class="acct-btn" id="acctBtn">Log in</button>
+    </div>
+    <div class="search-row">
+      <input type="text" id="searchInput" placeholder="Search products…">
+      <button class="filter-toggle" id="filterToggle">Filters</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="price-filter" id="priceFilter">
+      <input type="number" id="minPrice" placeholder="Min K">
+      <span>–</span>
+      <input type="number" id="maxPrice" placeholder="Max K">
+      <button id="clearPrice">Clear</button>
+    </div>
+  </div>
+</header>
+
+<div class="hero">
+  <h1 class="display" style="font-size:20px;">What's for sale on campus today?</h1>
+  <p>Posted by CBU students, for CBU students. Browse freely — create an account only when you're ready to sell.</p>
+</div>
+
+<main>
+  <div class="grid" id="grid"><div class="loading">Loading listings…</div></div>
+</main>
+
+<button class="fab" id="fabSell" style="display:none;">+ Sell</button>
+
+<div class="overlay" id="authOverlay">
+  <div class="sheet">
+    <button class="sheet-close" data-close="authOverlay">✕</button>
+    <div class="tabs">
+      <button id="tabLogin" class="active">Log in</button>
+      <button id="tabSignup">Sign up</button>
+    </div>
+    <div id="authError" class="form-error" style="display:none;"></div>
+    <div class="field">
+      <label>Name</label>
+      <input type="text" id="authName" placeholder="e.g. Chanda Mwila" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="authPassword" placeholder="At least 6 characters">
+    </div>
+    <div class="field" id="authPhoneField">
+      <label>WhatsApp number</label>
+      <input type="text" id="authPhone" placeholder="e.g. +26096xxxxxxxx">
+      <div class="hint">Include the country code with a + sign. This is attached automatically to everything you list — buyers use it to message you.</div>
+    </div>
+    <button class="btn-primary" id="authSubmit">Log in</button>
+  </div>
+</div>
+
+<div class="overlay" id="detailOverlay">
+  <div class="sheet" id="detailSheet"></div>
+</div>
+
+<div class="overlay" id="sellOverlay">
+  <div class="sheet">
+    <button class="sheet-close" data-close="sellOverlay">✕</button>
+    <h2 id="sellTitle">List a product</h2>
+    <div id="sellError" class="form-error" style="display:none;"></div>
+    <div class="field">
+      <label>Photo</label>
+      <div class="photo-drop" id="photoDrop">
+        <span id="photoDropText">Tap to upload a photo</span>
+        <input type="file" accept="image/*" id="photoInput">
+      </div>
+    </div>
+    <div class="field">
+      <label>Product name</label>
+      <input type="text" id="pName" placeholder="e.g. Inuka Rose Body Mist 250ml">
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <select id="pCategory"></select>
+    </div>
+    <div class="field">
+      <label>Price (ZMW)</label>
+      <input type="number" id="pPrice" placeholder="e.g. 120" min="0">
+    </div>
+    <div class="field">
+      <label>Description</label>
+      <textarea id="pDesc" placeholder="Details, size, condition, etc."></textarea>
+    </div>
+    <button class="btn-primary" id="sellSubmit">Publish listing</button>
+  </div>
+</div>
+
+<div class="overlay" id="phoneOverlay">
+  <div class="sheet">
+    <button class="sheet-close" data-close="phoneOverlay">✕</button>
+    <h2>Update WhatsApp number</h2>
+    <div id="phoneError" class="form-error" style="display:none;"></div>
+    <div class="field">
+      <label>WhatsApp number</label>
+      <input type="text" id="phoneInput" placeholder="e.g. +26096xxxxxxxx">
+      <div class="hint">This only changes the number on listings you post from now on — past listings keep the number they were posted with.</div>
+    </div>
+    <button class="btn-primary" id="phoneSubmit">Save</button>
+  </div>
+</div>
+
+<div class="overlay" id="dashOverlay">
+  <div class="sheet">
+    <button class="sheet-close" data-close="dashOverlay">✕</button>
+    <div class="dash-header">
+      <h2 style="margin:0;">My Shop</h2>
+      <button class="acct-btn" id="dashAddBtn" style="padding:8px 14px;">+ Add</button>
+    </div>
+    <div class="dash-phone">
+      <span id="dashPhoneText">No WhatsApp number saved</span>
+      <button class="btn-link" id="dashPhoneEdit">Edit</button>
+    </div>
+    <div class="dash-section-title">Active</div>
+    <div class="dash-list" id="dashActiveList"></div>
+    <div class="dash-section-title">Sold</div>
+    <div class="dash-list" id="dashSoldList"></div>
+    <button class="btn-secondary" id="logoutBtn">Log out</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
+import {
+  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  onAuthStateChanged, signOut, updateProfile
+} from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
+import {
+  getFirestore, collection, doc, setDoc, getDoc, addDoc, updateDoc, deleteDoc,
+  onSnapshot, query, where, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAH37-f-2H6kdjAB8tLGw_fpN0cxQ8Oi2w",
+  authDomain: "cbu-marketplace.firebaseapp.com",
+  projectId: "cbu-marketplace",
+  storageBucket: "cbu-marketplace.firebasestorage.app",
+  messagingSenderId: "799401924030",
+  appId: "1:799401924030:web:60275d929d7d9734ae55ef"
+};
+
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const db = getFirestore(fbApp);
+
+const CATEGORIES = ["Perfumes & Body Care","Electronics","Fashion & Accessories","Food & Snacks","Books & Stationery","Services","Other"];
+const EMAIL_SUFFIX = "@cbumarketplace.local";
+const PHONE_RE = /^\+\d{9,15}$/;
+
+const state = {
+  user: null,          // { uid, name, phone }
+  products: [],         // public feed: active listings from everyone
+  myProducts: [],        // owner-only feed: all of my own listings, active + sold
+  loading: true,
+  activeCategory: null,
+  search: "",
+  minPrice: null,
+  maxPrice: null,
+  editingId: null,
+  photoData: null,
+};
+
+let unsubMine = null;
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function openOverlay(id){ document.getElementById(id).classList.add('open'); }
+function closeOverlay(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('[data-close]').forEach(el=>{
+  el.addEventListener('click', ()=>closeOverlay(el.dataset.close));
+});
+function escapeHtml(s){
+  const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML;
+}
+function byNewest(a,b){
+  const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+  const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+  return tb - ta;
+}
+
+function populateCategorySelect(){
+  document.getElementById('pCategory').innerHTML = CATEGORIES.map(c=>`<option value="${c}">${c}</option>`).join('');
+}
+function renderChips(){
+  const chips = document.getElementById('chips');
+  chips.innerHTML = ['All', ...CATEGORIES].map(c=>{
+    const active = (c==='All' && !state.activeCategory) || c===state.activeCategory;
+    return `<button class="chip ${active?'active':''}" data-cat="${c}">${c}</button>`;
+  }).join('');
+  chips.querySelectorAll('.chip').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      state.activeCategory = btn.dataset.cat === 'All' ? null : btn.dataset.cat;
+      renderChips();
+      render();
+    });
+  });
+}
+populateCategorySelect();
+renderChips();
+
+// Public feed: only ever requests active (not sold) listings from the database
+const publicQuery = query(collection(db, 'products'), where('sold', '==', false));
+onSnapshot(publicQuery, (snap)=>{
+  state.products = snap.docs.map(d=>({ id: d.id, ...d.data() })).sort(byNewest);
+  state.loading = false;
+  render();
+}, (err)=>{
+  console.error(err);
+  state.loading = false;
+  document.getElementById('grid').innerHTML = '<div class="empty"><h3>Could not load listings</h3><p>Check your connection and refresh.</p></div>';
+});
+
+onAuthStateChanged(auth, async (fbUser)=>{
+  if(unsubMine){ unsubMine(); unsubMine = null; }
+  if(fbUser){
+    let phone = '';
+    try{
+      const uDoc = await getDoc(doc(db, 'users', fbUser.uid));
+      if(uDoc.exists()) phone = uDoc.data().phone || '';
+    }catch(e){}
+    state.user = { uid: fbUser.uid, name: fbUser.displayName || 'Seller', phone };
+
+    // Owner-only feed: all of my listings, active and sold
+    const mineQuery = query(collection(db, 'products'), where('sellerUid', '==', fbUser.uid));
+    unsubMine = onSnapshot(mineQuery, (snap)=>{
+      state.myProducts = snap.docs.map(d=>({ id: d.id, ...d.data() })).sort(byNewest);
+      if(document.getElementById('dashOverlay').classList.contains('open')) renderDashboard();
+    });
+  } else {
+    state.user = null;
+    state.myProducts = [];
+  }
+  updateAuthUI();
+});
+
+function updateAuthUI(){
+  const btn = document.getElementById('acctBtn');
+  const fab = document.getElementById('fabSell');
+  if(state.user){
+    btn.textContent = state.user.name;
+    fab.style.display = 'block';
+  } else {
+    btn.textContent = 'Log in';
+    fab.style.display = 'none';
+  }
+}
+
+function getFiltered(){
+  return state.products.filter(p=>{
+    if(state.activeCategory && p.category !== state.activeCategory) return false;
+    if(state.search){
+      const q = state.search.toLowerCase();
+      if(!p.name.toLowerCase().includes(q) && !(p.description||'').toLowerCase().includes(q)) return false;
+    }
+    if(state.minPrice != null && p.price < state.minPrice) return false;
+    if(state.maxPrice != null && p.price > state.maxPrice) return false;
+    return true;
+  });
+}
+
+function render(){
+  const grid = document.getElementById('grid');
+  if(state.loading){
+    grid.innerHTML = '<div class="loading">Loading listings…</div>';
+    return;
+  }
+  const items = getFiltered();
+  if(items.length === 0){
+    grid.innerHTML = `<div class="empty"><h3>Nothing here yet</h3><p>${state.products.length===0 ? 'Be the first to list a product.' : 'Try a different search or filter.'}</p></div>`;
+    return;
+  }
+  grid.innerHTML = items.map(p=>`
+    <button class="card" data-id="${p.id}">
+      <img class="card-photo" src="${p.photo || ''}" alt="${escapeHtml(p.name)}">
+      <div class="card-body">
+        <div class="card-cat">${escapeHtml(p.category)}</div>
+        <div class="card-name">${escapeHtml(p.name)}</div>
+        <span class="tag">K${p.price}</span>
+        <div class="card-seller">by ${escapeHtml(p.sellerName)}</div>
+      </div>
+    </button>
+  `).join('');
+  grid.querySelectorAll('.card').forEach(card=>{
+    card.addEventListener('click', ()=>openDetail(card.dataset.id));
+  });
+}
+
+document.getElementById('searchInput').addEventListener('input', (e)=>{ state.search = e.target.value.trim(); render(); });
+document.getElementById('filterToggle').addEventListener('click', ()=>{
+  document.getElementById('priceFilter').classList.toggle('open');
+  document.getElementById('filterToggle').classList.toggle('active');
+});
+document.getElementById('minPrice').addEventListener('input', (e)=>{ state.minPrice = e.target.value===''?null:Number(e.target.value); render(); });
+document.getElementById('maxPrice').addEventListener('input', (e)=>{ state.maxPrice = e.target.value===''?null:Number(e.target.value); render(); });
+document.getElementById('clearPrice').addEventListener('click', ()=>{
+  state.minPrice = null; state.maxPrice = null;
+  document.getElementById('minPrice').value = ''; document.getElementById('maxPrice').value = '';
+  render();
+});
+
+// ---------- product detail ----------
+function findProduct(id){
+  return state.products.find(x=>x.id===id) || state.myProducts.find(x=>x.id===id);
+}
+function openDetail(id){
+  const p = findProduct(id);
+  if(!p) return;
+  const isOwner = state.user && state.user.uid === p.sellerUid;
+  const waMessage = `Hi! I'm interested in your "${p.name}" listed on CBU Marketplace for K${p.price}.`;
+  const waLink = p.contact ? `https://wa.me/${p.contact.replace(/\D/g,'')}?text=${encodeURIComponent(waMessage)}` : null;
+  document.getElementById('detailSheet').innerHTML = `
+    <button class="sheet-close" data-close="detailOverlay">✕</button>
+    <img class="detail-photo" src="${p.photo || ''}" alt="${escapeHtml(p.name)}">
+    <div class="detail-cat">${escapeHtml(p.category)}</div>
+    <div class="detail-name">${escapeHtml(p.name)}</div>
+    <span class="tag">K${p.price}</span>
+    ${p.sold ? '<span class="sold-stamp" style="position:static;display:inline-block;margin-left:8px;">SOLD</span>' : ''}
+    <div class="detail-desc">${escapeHtml(p.description) || 'No description provided.'}</div>
+    <div class="detail-seller">
+      Sold by <strong>${escapeHtml(p.sellerName)}</strong>
+      ${p.contact && !p.sold ? `<div style="margin-top:8px;">${waLink ? `<a class="btn-secondary" style="display:block;text-align:center;text-decoration:none;" href="${waLink}" target="_blank">Message on WhatsApp</a>` : escapeHtml(p.contact)}</div>` : ''}
+    </div>
+    ${isOwner ? `
+      <div class="owner-actions">
+        <button id="editBtn">Edit</button>
+        <button id="soldBtn">${p.sold ? 'Mark available' : 'Mark sold'}</button>
+        <button class="danger" id="deleteBtn">Delete</button>
+      </div>` : ''}
+  `;
+  document.querySelector('[data-close="detailOverlay"]').addEventListener('click', ()=>closeOverlay('detailOverlay'));
+  if(isOwner){
+    document.getElementById('editBtn').addEventListener('click', ()=>{ closeOverlay('detailOverlay'); openSellForm(p); });
+    document.getElementById('soldBtn').addEventListener('click', async ()=>{
+      try{
+        await updateDoc(doc(db,'products',p.id), { sold: !p.sold });
+        closeOverlay('detailOverlay');
+        toast(!p.sold ? 'Marked as sold — removed from public listings' : 'Marked as available again');
+      }catch(e){ toast('Could not update — try again'); }
+    });
+    document.getElementById('deleteBtn').addEventListener('click', async ()=>{
+      if(!confirm('Delete this listing? This cannot be undone.')) return;
+      try{
+        await deleteDoc(doc(db,'products',p.id));
+        closeOverlay('detailOverlay');
+        toast('Listing deleted');
+      }catch(e){ toast('Could not delete — try again'); }
+    });
+  }
+  openOverlay('detailOverlay');
+}
+
+// ---------- auth ----------
+let authMode = 'login';
+document.getElementById('tabLogin').addEventListener('click', ()=>setAuthMode('login'));
+document.getElementById('tabSignup').addEventListener('click', ()=>setAuthMode('signup'));
+function setAuthMode(mode){
+  authMode = mode;
+  document.getElementById('tabLogin').classList.toggle('active', mode==='login');
+  document.getElementById('tabSignup').classList.toggle('active', mode==='signup');
+  document.getElementById('authSubmit').textContent = mode==='login' ? 'Log in' : 'Create account';
+  document.getElementById('authPhoneField').style.display = mode==='signup' ? 'block' : 'none';
+  document.getElementById('authError').style.display = 'none';
+}
+document.getElementById('acctBtn').addEventListener('click', ()=>{
+  if(state.user){ renderDashboard(); openOverlay('dashOverlay'); }
+  else {
+    document.getElementById('authName').value='';
+    document.getElementById('authPassword').value='';
+    document.getElementById('authPhone').value='';
+    setAuthMode('login');
+    openOverlay('authOverlay');
+  }
+});
+
+document.getElementById('authSubmit').addEventListener('click', async ()=>{
+  const name = document.getElementById('authName').value.trim();
+  const pass = document.getElementById('authPassword').value;
+  const phone = document.getElementById('authPhone').value.trim();
+  const errEl = document.getElementById('authError');
+  const btn = document.getElementById('authSubmit');
+  errEl.style.display = 'none';
+
+  if(!name || !pass || pass.length < 6){
+    errEl.textContent = 'Enter a name and a password of at least 6 characters.';
+    errEl.style.display = 'block';
+    return;
+  }
+  if(authMode === 'signup' && !PHONE_RE.test(phone)){
+    errEl.textContent = 'Enter a valid WhatsApp number with country code, e.g. +26096xxxxxxxx';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  const lower = name.toLowerCase().replace(/\s+/g,'_');
+  const email = lower + EMAIL_SUFFIX;
+  btn.disabled = true; btn.textContent = 'Please wait…';
+  try{
+    if(authMode === 'signup'){
+      const nameDoc = await getDoc(doc(db, 'usernames', lower));
+      if(nameDoc.exists()) throw { code: 'name-taken' };
+      const cred = await createUserWithEmailAndPassword(auth, email, pass);
+      await updateProfile(cred.user, { displayName: name });
+      await setDoc(doc(db, 'usernames', lower), { uid: cred.user.uid, name });
+      await setDoc(doc(db, 'users', cred.user.uid), { phone });
+      toast('Account created — welcome!');
+    } else {
+      await signInWithEmailAndPassword(auth, email, pass);
+      toast('Welcome back!');
+    }
+    closeOverlay('authOverlay');
+  }catch(e){
+    let msg = 'Something went wrong. Please try again.';
+    if(e.code === 'name-taken' || e.code === 'auth/email-already-in-use') msg = 'That name is already taken. Try logging in instead.';
+    else if(e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password') msg = 'Incorrect name or password.';
+    else if(e.code === 'auth/user-not-found') msg = 'No account with that name. Try signing up instead.';
+    else if(e.code === 'auth/weak-password') msg = 'Password should be at least 6 characters.';
+    errEl.textContent = msg;
+    errEl.style.display = 'block';
+  }
+  btn.disabled = false;
+  btn.textContent = authMode==='login' ? 'Log in' : 'Create account';
+});
+
+document.getElementById('logoutBtn').addEventListener('click', async ()=>{
+  await signOut(auth);
+  closeOverlay('dashOverlay');
+});
+
+// ---------- phone edit ----------
+document.getElementById('dashPhoneEdit').addEventListener('click', ()=>{
+  document.getElementById('phoneInput').value = state.user?.phone || '';
+  document.getElementById('phoneError').style.display = 'none';
+  openOverlay('phoneOverlay');
+});
+document.getElementById('phoneSubmit').addEventListener('click', async ()=>{
+  const val = document.getElementById('phoneInput').value.trim();
+  const errEl = document.getElementById('phoneError');
+  if(!PHONE_RE.test(val)){
+    errEl.textContent = 'Enter a valid number with country code, e.g. +26096xxxxxxxx';
+    errEl.style.display = 'block';
+    return;
+  }
+  try{
+    await setDoc(doc(db, 'users', state.user.uid), { phone: val }, { merge: true });
+    state.user.phone = val;
+    closeOverlay('phoneOverlay');
+    renderDashboard();
+    toast('Number updated — applies to new listings from now on');
+  }catch(e){
+    errEl.textContent = 'Could not save — try again.';
+    errEl.style.display = 'block';
+  }
+});
+
+// ---------- dashboard ----------
+function dashItemHtml(p, sold){
+  return `
+    <div class="dash-item">
+      <img src="${p.photo||''}" alt="">
+      <div class="dash-item-body">
+        <div class="n">${escapeHtml(p.name)}</div>
+        <div class="p">K${p.price} · ${escapeHtml(p.category)}</div>
+      </div>
+      <div class="dash-item-actions">
+        <button data-view="${p.id}">View</button>
+        <button data-edit="${p.id}">Edit</button>
+        <button data-toggle="${p.id}">${sold ? 'Relist' : 'Sold'}</button>
+        <button data-delete="${p.id}">Delete</button>
+      </div>
+    </div>`;
+}
+function renderDashboard(){
+  document.getElementById('dashPhoneText').textContent = state.user?.phone
+    ? `WhatsApp: ${state.user.phone}`
+    : 'No WhatsApp number saved';
+
+  const active = state.myProducts.filter(p=>!p.sold);
+  const sold = state.myProducts.filter(p=>p.sold);
+
+  const activeList = document.getElementById('dashActiveList');
+  const soldList = document.getElementById('dashSoldList');
+
+  activeList.innerHTML = active.length
+    ? active.map(p=>dashItemHtml(p, false)).join('')
+    : '<div class="empty" style="padding:20px 0;"><p>No active listings. Tap "+ Add" to post one.</p></div>';
+
+  soldList.innerHTML = sold.length
+    ? sold.map(p=>dashItemHtml(p, true)).join('')
+    : '<div class="empty" style="padding:20px 0;"><p>Nothing marked sold yet.</p></div>';
+
+  document.querySelectorAll('#dashOverlay [data-view]').forEach(b=>b.addEventListener('click', ()=>{
+    closeOverlay('dashOverlay'); openDetail(b.dataset.view);
+  }));
+  document.querySelectorAll('#dashOverlay [data-edit]').forEach(b=>b.addEventListener('click', ()=>{
+    const p = state.myProducts.find(x=>x.id===b.dataset.edit);
+    closeOverlay('dashOverlay'); openSellForm(p);
+  }));
+  document.querySelectorAll('#dashOverlay [data-toggle]').forEach(b=>b.addEventListener('click', async ()=>{
+    const p = state.myProducts.find(x=>x.id===b.dataset.toggle);
+    try{
+      await updateDoc(doc(db,'products',p.id), { sold: !p.sold });
+      toast(!p.sold ? 'Marked as sold' : 'Relisted as available');
+    }catch(e){ toast('Could not update — try again'); }
+  }));
+  document.querySelectorAll('#dashOverlay [data-delete]').forEach(b=>b.addEventListener('click', async ()=>{
+    if(!confirm('Delete this listing? This cannot be undone.')) return;
+    try{
+      await deleteDoc(doc(db,'products',b.dataset.delete));
+      toast('Listing deleted');
+    }catch(e){ toast('Could not delete — try again'); }
+  }));
+}
+document.getElementById('dashAddBtn').addEventListener('click', ()=>{ closeOverlay('dashOverlay'); openSellForm(null); });
+document.getElementById('fabSell').addEventListener('click', ()=>openSellForm(null));
+
+// ---------- sell / edit form ----------
+function openSellForm(product){
+  if(!state.user){ toast('Please log in first'); return; }
+  if(!product && !PHONE_RE.test(state.user.phone || '')){
+    toast('Add your WhatsApp number first — open My Shop and tap Edit');
+    return;
+  }
+  state.editingId = product ? product.id : null;
+  state.photoData = product ? product.photo : null;
+  document.getElementById('sellTitle').textContent = product ? 'Edit listing' : 'List a product';
+  document.getElementById('sellError').style.display = 'none';
+  document.getElementById('pName').value = product ? product.name : '';
+  document.getElementById('pCategory').value = product ? product.category : CATEGORIES[0];
+  document.getElementById('pPrice').value = product ? product.price : '';
+  document.getElementById('pDesc').value = product ? product.description : '';
+  document.getElementById('photoDropText').innerHTML = product && product.photo ? `<img src="${product.photo}">` : 'Tap to upload a photo';
+  document.getElementById('photoInput').value = '';
+  openOverlay('sellOverlay');
+}
+
+document.getElementById('photoInput').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  compressImage(file, (dataUrl)=>{
+    state.photoData = dataUrl;
+    document.getElementById('photoDropText').innerHTML = `<img src="${dataUrl}">`;
+  });
+});
+
+function compressImage(file, callback){
+  const reader = new FileReader();
+  reader.onload = (e)=>{
+    const img = new Image();
+    img.onload = ()=>{
+      attempt(640, 0.65);
+      function attempt(maxDim, quality){
+        let w = img.width, h = img.height;
+        if(w > h && w > maxDim){ h = h*(maxDim/w); w = maxDim; }
+        else if(h > maxDim){ w = w*(maxDim/h); h = maxDim; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        if(dataUrl.length > 700000 && quality > 0.35){
+          attempt(maxDim > 400 ? maxDim - 100 : maxDim, quality - 0.1);
+        } else {
+          callback(dataUrl);
+        }
+      }
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById('sellSubmit').addEventListener('click', async ()=>{
+  const errEl = document.getElementById('sellError');
+  errEl.style.display = 'none';
+  if(!state.user){ toast('Please log in first'); return; }
+  const name = document.getElementById('pName').value.trim();
+  const category = document.getElementById('pCategory').value;
+  const price = Number(document.getElementById('pPrice').value);
+  const description = document.getElementById('pDesc').value.trim();
+
+  if(!name || !price || price <= 0 || !state.photoData){
+    errEl.textContent = 'Please add a photo, name, and a valid price.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  const btn = document.getElementById('sellSubmit');
+  btn.disabled = true; btn.textContent = 'Publishing…';
+  try{
+    if(state.editingId){
+      await updateDoc(doc(db, 'products', state.editingId), {
+        name, category, price, description, photo: state.photoData
+      });
+      toast('Listing updated');
+    } else {
+      await addDoc(collection(db, 'products'), {
+        sellerUid: state.user.uid,
+        sellerName: state.user.name,
+        contact: state.user.phone,
+        name, category, price, description,
+        photo: state.photoData,
+        sold: false,
+        createdAt: serverTimestamp()
+      });
+      toast('Listing published');
+    }
+    closeOverlay('sellOverlay');
+  }catch(e){
+    console.error(e);
+    errEl.textContent = 'Something went wrong saving your listing. Please try again.';
+    errEl.style.display = 'block';
+  }
+  btn.disabled = false; btn.textContent = 'Publish listing';
+});
+</script>
+</body>
+</html>
