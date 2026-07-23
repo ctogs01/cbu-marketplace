@@ -1,4 +1,4 @@
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
+mport { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { auth, db } from "./firebase-config.js";
 import { state } from "./state.js";
@@ -17,18 +17,26 @@ initDashboardUI();
 initSellForm();
 startPublicFeed();
 
-onAuthStateChanged(auth, async (fbUser)=>{
+onAuthStateChanged(auth, (fbUser)=>{
   if(fbUser){
-    let phone = '';
-    try{
-      const uDoc = await getDoc(doc(db, 'users', fbUser.uid));
-      if(uDoc.exists()) phone = uDoc.data().phone || '';
-    }catch(e){}
-    state.user = { uid: fbUser.uid, name: fbUser.displayName || 'Seller', phone };
+    // Mark the user as logged in immediately — don't wait on a second
+    // network call before the app considers them authenticated. This
+    // closes the gap where a quick tap on "+ Sell" right after logging
+    // in could still see state.user as null and bounce them back out.
+    state.user = { uid: fbUser.uid, name: fbUser.displayName || 'Seller', phone: '' };
     startMyFeed(fbUser.uid);
+    updateAuthUI();
+
+    // Fetch their saved phone number in the background and fill it in
+    // once it arrives, without blocking anything above.
+    getDoc(doc(db, 'users', fbUser.uid)).then(uDoc=>{
+      if(state.user && state.user.uid === fbUser.uid){
+        state.user.phone = uDoc.exists() ? (uDoc.data().phone || '') : '';
+      }
+    }).catch(()=>{});
   } else {
     state.user = null;
     stopMyFeed();
+    updateAuthUI();
   }
-  updateAuthUI();
 });
