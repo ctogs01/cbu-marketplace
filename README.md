@@ -31,7 +31,7 @@ A single, ordered place where CBU students can list products once and buyers can
 
 ## Live site
 
-[Add your live link here]
+[https://legendary-raindrop-43a69e.netlify.app/]
 
 ## Status
 
