@@ -62,7 +62,6 @@ export function initSellForm(){
         await addDoc(collection(db, 'products'), {
           sellerUid: state.user.uid,
           sellerName: state.user.name,
-          sellerAvatar: state.user.avatar || '',
           contact: state.user.phone,
           name, category, price, description,
           photo: state.photoData,

@@ -1,10 +1,62 @@
 import {
-  collection, doc, query, where, onSnapshot,
+  collection, doc, getDoc, query, where, onSnapshot,
   updateDoc, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { db } from "./firebase-config.js";
 import { state, CATEGORIES } from "./state.js";
 import { toast, openOverlay, closeOverlay, escapeHtml, byNewest } from "./ui-helpers.js";
+
+// Avatars are looked up live (not frozen onto each listing) so that
+// changing your profile picture updates instantly everywhere, including
+// on listings posted before the change. Cached per seller so a seller
+// with many listings only triggers one lookup, not one per card.
+const avatarCache = new Map(); // uid -> avatar string ('' if none)
+
+function getCachedAvatar(uid){
+  return avatarCache.has(uid) ? avatarCache.get(uid) : undefined;
+}
+
+async function fetchAvatar(uid){
+  if(avatarCache.has(uid)) return avatarCache.get(uid);
+  try{
+    const snap = await getDoc(doc(db, 'profiles', uid));
+    const avatar = snap.exists() ? (snap.data().avatar || '') : '';
+    avatarCache.set(uid, avatar);
+    return avatar;
+  }catch(e){
+    avatarCache.set(uid, '');
+    return '';
+  }
+}
+
+// After the grid/detail markup is in the DOM, fill in avatar slots:
+// instantly for sellers already cached, and fetched-then-filled for
+// sellers seen for the first time — without re-rendering everything.
+function fillAvatarSlots(root){
+  const slots = root.querySelectorAll('[data-avatar-uid]');
+  const uidsToFetch = new Set();
+  slots.forEach(slot=>{
+    const uid = slot.dataset.avatarUid;
+    const cached = getCachedAvatar(uid);
+    if(cached !== undefined){
+      applyAvatar(slot, cached);
+    } else {
+      uidsToFetch.add(uid);
+    }
+  });
+  uidsToFetch.forEach(uid=>{
+    fetchAvatar(uid).then(avatar=>{
+      root.querySelectorAll(`[data-avatar-uid="${uid}"]`).forEach(slot=>applyAvatar(slot, avatar));
+    });
+  });
+}
+
+function applyAvatar(slot, avatar){
+  if(avatar){
+    const cls = slot.dataset.avatarClass;
+    slot.outerHTML = `<img class="${cls}" src="${avatar}" alt="" data-avatar-uid="${slot.dataset.avatarUid}">`;
+  }
+}
 
 export function populateCategorySelect(){
   document.getElementById('pCategory').innerHTML =
@@ -90,7 +142,7 @@ export function renderGrid(){
         <div class="card-name">${escapeHtml(p.name)}</div>
         <span class="tag">K${p.price}</span>
         <div class="card-seller">
-          ${p.sellerAvatar ? `<img class="card-avatar" src="${p.sellerAvatar}" alt="">` : ''}
+          <span data-avatar-uid="${p.sellerUid}" data-avatar-class="card-avatar"></span>
           <span>by ${escapeHtml(p.sellerName)}</span>
         </div>
       </div>
@@ -99,6 +151,7 @@ export function renderGrid(){
   grid.querySelectorAll('.card').forEach(card=>{
     card.addEventListener('click', ()=>openDetail(card.dataset.id));
   });
+  fillAvatarSlots(grid);
 }
 
 function findProduct(id){
@@ -122,7 +175,7 @@ export function openDetail(id){
     <div class="detail-desc">${escapeHtml(p.description) || 'No description provided.'}</div>
     <div class="detail-seller">
       <div class="detail-seller-row">
-        ${p.sellerAvatar ? `<img class="detail-avatar" src="${p.sellerAvatar}" alt="">` : ''}
+        <span data-avatar-uid="${p.sellerUid}" data-avatar-class="detail-avatar"></span>
         <span>Sold by <strong>${escapeHtml(p.sellerName)}</strong></span>
       </div>
       ${p.contact && !p.sold ? `<div style="margin-top:8px;">${waLink ? `<a class="btn-secondary" style="display:block;text-align:center;text-decoration:none;" href="${waLink}" target="_blank">Message on WhatsApp</a>` : escapeHtml(p.contact)}</div>` : ''}
@@ -134,6 +187,8 @@ export function openDetail(id){
         <button class="danger" id="deleteBtn">Delete</button>
       </div>` : ''}
   `;
+
+  fillAvatarSlots(document.getElementById('detailSheet'));
 
   document.querySelector('[data-close="detailOverlay"]').addEventListener('click', ()=>closeOverlay('detailOverlay'));
 

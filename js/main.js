@@ -27,12 +27,16 @@ onAuthStateChanged(auth, (fbUser)=>{
     startMyFeed(fbUser.uid);
     updateAuthUI();
 
-    // Fetch their saved phone number and avatar in the background and
-    // fill them in once they arrive, without blocking anything above.
+    // Fetch their saved phone number (private, from 'users') and avatar
+    // (public, from 'profiles') in the background, without blocking above.
     getDoc(doc(db, 'users', fbUser.uid)).then(uDoc=>{
       if(state.user && state.user.uid === fbUser.uid){
         state.user.phone = uDoc.exists() ? (uDoc.data().phone || '') : '';
-        state.user.avatar = uDoc.exists() ? (uDoc.data().avatar || '') : '';
+      }
+    }).catch(()=>{});
+    getDoc(doc(db, 'profiles', fbUser.uid)).then(pDoc=>{
+      if(state.user && state.user.uid === fbUser.uid){
+        state.user.avatar = pDoc.exists() ? (pDoc.data().avatar || '') : '';
       }
     }).catch(()=>{});
   } else {

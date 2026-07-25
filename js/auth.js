@@ -142,7 +142,7 @@ async function handleAvatarSave(){
     return;
   }
   try{
-    await setDoc(doc(db, 'users', state.user.uid), { avatar: pendingAvatar }, { merge: true });
+    await setDoc(doc(db, 'profiles', state.user.uid), { avatar: pendingAvatar }, { merge: true });
     state.user.avatar = pendingAvatar;
     closeOverlay('avatarOverlay');
     renderDashboard();
