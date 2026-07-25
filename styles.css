@@ -21,8 +21,9 @@ a{color:inherit;}
 header{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--line);}
 .header-inner{max-width:1100px;margin:0 auto;padding:14px 16px 10px;}
 .brand-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;}
-.brand{font-size:20px;letter-spacing:-0.02em;display:flex;align-items:baseline;gap:6px;}
+.brand{font-size:18px;letter-spacing:-0.02em;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
 .brand span{color:var(--marigold-dark);}
+@media(min-width:400px){.brand{font-size:20px;}}
 .acct-btn{background:var(--ink);color:var(--bg);border:none;border-radius:20px;padding:9px 16px;font-weight:600;font-size:13px;white-space:nowrap;}
 .search-row{display:flex;gap:8px;}
 .search-row input[type=text]{flex:1;padding:11px 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);font-size:14px;outline:none;}
@@ -112,7 +113,14 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 80px;}
 .owner-actions .danger{color:var(--clay);border-color:var(--clay);}
 
 /* ---------- Dashboard ---------- */
-.dash-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+.dash-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.dash-identity{display:flex;align-items:center;gap:10px;}
+.dash-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#EDE9DC;flex:none;}
+.dash-avatar-placeholder{width:40px;height:40px;border-radius:50%;background:var(--line);color:var(--ink-soft);display:flex;align-items:center;justify-content:center;font-size:16px;flex:none;}
+.card-seller{display:flex;align-items:center;gap:6px;}
+.card-avatar{width:16px;height:16px;border-radius:50%;object-fit:cover;background:#EDE9DC;flex:none;}
+.detail-seller-row{display:flex;align-items:center;gap:8px;margin-bottom:2px;}
+.detail-avatar{width:28px;height:28px;border-radius:50%;object-fit:cover;background:#EDE9DC;flex:none;}
 .dash-phone{font-size:12.5px;color:var(--ink-soft);margin-bottom:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .dash-section-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-soft);margin:18px 0 8px;}
 .dash-list{display:flex;flex-direction:column;gap:10px;}

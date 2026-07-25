@@ -43,6 +43,17 @@ function dashItemHtml(p, sold){
 }
 
 export function renderDashboard(){
+  const avatarImg = document.getElementById('dashAvatarImg');
+  const avatarPlaceholder = document.getElementById('dashAvatarPlaceholder');
+  if(state.user?.avatar){
+    avatarImg.src = state.user.avatar;
+    avatarImg.style.display = 'block';
+    avatarPlaceholder.style.display = 'none';
+  } else {
+    avatarImg.style.display = 'none';
+    avatarPlaceholder.style.display = 'flex';
+  }
+
   document.getElementById('dashPhoneText').textContent = state.user?.phone
     ? `WhatsApp: ${state.user.phone}`
     : 'No WhatsApp number saved';

@@ -1,4 +1,4 @@
-mport { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { auth, db } from "./firebase-config.js";
 import { state } from "./state.js";
@@ -23,15 +23,16 @@ onAuthStateChanged(auth, (fbUser)=>{
     // network call before the app considers them authenticated. This
     // closes the gap where a quick tap on "+ Sell" right after logging
     // in could still see state.user as null and bounce them back out.
-    state.user = { uid: fbUser.uid, name: fbUser.displayName || 'Seller', phone: '' };
+    state.user = { uid: fbUser.uid, name: fbUser.displayName || 'Seller', phone: '', avatar: '' };
     startMyFeed(fbUser.uid);
     updateAuthUI();
 
-    // Fetch their saved phone number in the background and fill it in
-    // once it arrives, without blocking anything above.
+    // Fetch their saved phone number and avatar in the background and
+    // fill them in once they arrive, without blocking anything above.
     getDoc(doc(db, 'users', fbUser.uid)).then(uDoc=>{
       if(state.user && state.user.uid === fbUser.uid){
         state.user.phone = uDoc.exists() ? (uDoc.data().phone || '') : '';
+        state.user.avatar = uDoc.exists() ? (uDoc.data().avatar || '') : '';
       }
     }).catch(()=>{});
   } else {

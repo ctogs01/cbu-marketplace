@@ -30,11 +30,27 @@ export function renderChips(){
 // non-sold listings, so sold items are never sent to other visitors.
 export function startPublicFeed(){
   const publicQuery = query(collection(db, 'products'), where('sold', '==', false));
+
+  // If the connection is slow or blocked, don't leave people staring at
+  // "Loading listings…" forever — show a clear message after a
+  // reasonable wait instead.
+  const timeoutId = setTimeout(()=>{
+    if(state.loading){
+      document.getElementById('grid').innerHTML = `
+        <div class="empty">
+          <h3>This is taking longer than expected</h3>
+          <p>Your connection to the site may be slow or blocked. Try refreshing the page, or switching networks (e.g. wifi to mobile data) if it keeps happening.</p>
+        </div>`;
+    }
+  }, 12000);
+
   onSnapshot(publicQuery, (snap)=>{
+    clearTimeout(timeoutId);
     state.products = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort(byNewest);
     state.loading = false;
     renderGrid();
   }, (err)=>{
+    clearTimeout(timeoutId);
     console.error(err);
     state.loading = false;
     document.getElementById('grid').innerHTML =
@@ -73,7 +89,10 @@ export function renderGrid(){
         <div class="card-cat">${escapeHtml(p.category)}</div>
         <div class="card-name">${escapeHtml(p.name)}</div>
         <span class="tag">K${p.price}</span>
-        <div class="card-seller">by ${escapeHtml(p.sellerName)}</div>
+        <div class="card-seller">
+          ${p.sellerAvatar ? `<img class="card-avatar" src="${p.sellerAvatar}" alt="">` : ''}
+          <span>by ${escapeHtml(p.sellerName)}</span>
+        </div>
       </div>
     </button>
   `).join('');
@@ -102,7 +121,10 @@ export function openDetail(id){
     ${p.sold ? '<span class="sold-stamp" style="position:static;display:inline-block;margin-left:8px;">SOLD</span>' : ''}
     <div class="detail-desc">${escapeHtml(p.description) || 'No description provided.'}</div>
     <div class="detail-seller">
-      Sold by <strong>${escapeHtml(p.sellerName)}</strong>
+      <div class="detail-seller-row">
+        ${p.sellerAvatar ? `<img class="detail-avatar" src="${p.sellerAvatar}" alt="">` : ''}
+        <span>Sold by <strong>${escapeHtml(p.sellerName)}</strong></span>
+      </div>
       ${p.contact && !p.sold ? `<div style="margin-top:8px;">${waLink ? `<a class="btn-secondary" style="display:block;text-align:center;text-decoration:none;" href="${waLink}" target="_blank">Message on WhatsApp</a>` : escapeHtml(p.contact)}</div>` : ''}
     </div>
     ${isOwner ? `

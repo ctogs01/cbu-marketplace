@@ -3,7 +3,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { db } from "./firebase-config.js";
 import { state, CATEGORIES, PHONE_RE } from "./state.js";
-import { toast, openOverlay, closeOverlay } from "./ui-helpers.js";
+import { toast, openOverlay, closeOverlay, compressImage } from "./ui-helpers.js";
 
 export function openSellForm(product){
   if(!state.user){ toast('Please log in first'); return; }
@@ -22,32 +22,6 @@ export function openSellForm(product){
   document.getElementById('photoDropText').innerHTML = product && product.photo ? `<img src="${product.photo}">` : 'Tap to upload a photo';
   document.getElementById('photoInput').value = '';
   openOverlay('sellOverlay');
-}
-
-function compressImage(file, callback){
-  const reader = new FileReader();
-  reader.onload = (e)=>{
-    const img = new Image();
-    img.onload = ()=>{
-      attempt(640, 0.65);
-      function attempt(maxDim, quality){
-        let w = img.width, h = img.height;
-        if(w > h && w > maxDim){ h = h * (maxDim / w); w = maxDim; }
-        else if(h > maxDim){ w = w * (maxDim / h); h = maxDim; }
-        const canvas = document.createElement('canvas');
-        canvas.width = w; canvas.height = h;
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL('image/jpeg', quality);
-        if(dataUrl.length > 700000 && quality > 0.35){
-          attempt(maxDim > 400 ? maxDim - 100 : maxDim, quality - 0.1);
-        } else {
-          callback(dataUrl);
-        }
-      }
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
 }
 
 export function initSellForm(){
@@ -88,6 +62,7 @@ export function initSellForm(){
         await addDoc(collection(db, 'products'), {
           sellerUid: state.user.uid,
           sellerName: state.user.name,
+          sellerAvatar: state.user.avatar || '',
           contact: state.user.phone,
           name, category, price, description,
           photo: state.photoData,

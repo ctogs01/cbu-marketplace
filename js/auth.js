@@ -7,7 +7,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { auth, db } from "./firebase-config.js";
 import { state, EMAIL_SUFFIX, PHONE_RE } from "./state.js";
-import { toast, openOverlay, closeOverlay } from "./ui-helpers.js";
+import { toast, openOverlay, closeOverlay, compressImage } from "./ui-helpers.js";
 import { renderDashboard } from "./dashboard.js";
 
 let authMode = 'login';
@@ -62,7 +62,28 @@ export function initAuthUI(){
     openOverlay('phoneOverlay');
   });
   document.getElementById('phoneSubmit').addEventListener('click', handlePhoneSave);
+
+  document.getElementById('dashAvatarEdit').addEventListener('click', ()=>{
+    document.getElementById('avatarError').style.display = 'none';
+    document.getElementById('avatarDropText').innerHTML = state.user?.avatar
+      ? `<img src="${state.user.avatar}">`
+      : 'Tap to upload a photo';
+    document.getElementById('avatarInput').value = '';
+    pendingAvatar = state.user?.avatar || null;
+    openOverlay('avatarOverlay');
+  });
+  document.getElementById('avatarInput').addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    compressImage(file, (dataUrl)=>{
+      pendingAvatar = dataUrl;
+      document.getElementById('avatarDropText').innerHTML = `<img src="${dataUrl}">`;
+    }, 300, 0.7); // avatars can be small — 300px is plenty for a profile photo
+  });
+  document.getElementById('avatarSubmit').addEventListener('click', handleAvatarSave);
 }
+
+let pendingAvatar = null;
 
 async function handleAuthSubmit(){
   const name = document.getElementById('authName').value.trim();
@@ -111,6 +132,25 @@ async function handleAuthSubmit(){
   }
   btn.disabled = false;
   btn.textContent = authMode === 'login' ? 'Log in' : 'Create account';
+}
+
+async function handleAvatarSave(){
+  const errEl = document.getElementById('avatarError');
+  if(!pendingAvatar){
+    errEl.textContent = 'Choose a photo first.';
+    errEl.style.display = 'block';
+    return;
+  }
+  try{
+    await setDoc(doc(db, 'users', state.user.uid), { avatar: pendingAvatar }, { merge: true });
+    state.user.avatar = pendingAvatar;
+    closeOverlay('avatarOverlay');
+    renderDashboard();
+    toast('Profile picture updated');
+  }catch(e){
+    errEl.textContent = 'Could not save — try again.';
+    errEl.style.display = 'block';
+  }
 }
 
 async function handlePhoneSave(){

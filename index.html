@@ -13,7 +13,7 @@
 <header>
   <div class="header-inner">
     <div class="brand-row">
-      <div class="brand display">CBU<span>MARKET</span></div>
+      <div class="brand display">CBU<span>MARKETPLACE</span></div>
       <button class="acct-btn" id="acctBtn">Log in</button>
     </div>
     <div class="search-row">
@@ -120,14 +120,36 @@
   </div>
 </div>
 
+<!-- Edit profile picture -->
+<div class="overlay" id="avatarOverlay" data-layer="top">
+  <div class="sheet">
+    <button class="sheet-close" data-close="avatarOverlay">✕</button>
+    <h2>Profile picture</h2>
+    <div id="avatarError" class="form-error" style="display:none;"></div>
+    <div class="field">
+      <div class="photo-drop" id="avatarDrop">
+        <span id="avatarDropText">Tap to upload a photo</span>
+        <input type="file" accept="image/*" id="avatarInput">
+      </div>
+      <div class="hint">Shown next to your name on every listing you post.</div>
+    </div>
+    <button class="btn-primary" id="avatarSubmit">Save</button>
+  </div>
+</div>
+
 <!-- My Shop dashboard -->
 <div class="overlay" id="dashOverlay" data-layer="base">
   <div class="sheet">
     <button class="sheet-close" data-close="dashOverlay">✕</button>
     <div class="dash-header">
-      <h2 style="margin:0;">My Shop</h2>
+      <div class="dash-identity">
+        <img id="dashAvatarImg" class="dash-avatar" src="" alt="" style="display:none;">
+        <div class="dash-avatar-placeholder" id="dashAvatarPlaceholder">＋</div>
+        <h2 style="margin:0;">My Shop</h2>
+      </div>
       <button class="acct-btn" id="dashAddBtn" style="padding:8px 14px;">+ Add</button>
     </div>
+    <button class="btn-link" id="dashAvatarEdit" style="margin-bottom:12px;">Change profile picture</button>
     <div class="dash-phone">
       <span id="dashPhoneText">No WhatsApp number saved</span>
       <button class="btn-link" id="dashPhoneEdit">Edit</button>
