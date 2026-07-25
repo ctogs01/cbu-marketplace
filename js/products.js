@@ -83,18 +83,20 @@ export function renderChips(){
 export function startPublicFeed(){
   const publicQuery = query(collection(db, 'products'), where('sold', '==', false));
 
-  // If the connection is slow or blocked, don't leave people staring at
-  // "Loading listings…" forever — show a clear message after a
-  // reasonable wait instead.
+  // Campus connections can be genuinely slow, not just broken — so we
+  // give it a full minute before saying anything's wrong, and the
+  // spinner keeps spinning the whole time either way so it never looks
+  // like the page has frozen.
   const timeoutId = setTimeout(()=>{
     if(state.loading){
       document.getElementById('grid').innerHTML = `
-        <div class="empty">
+        <div class="empty loading-slow">
+          <div class="spinner"></div>
           <h3>This is taking longer than expected</h3>
-          <p>Your connection to the site may be slow or blocked. Try refreshing the page, or switching networks (e.g. wifi to mobile data) if it keeps happening.</p>
+          <p>Your connection to the site may be slow. Still trying — you can also refresh, or switch networks (e.g. wifi to mobile data) if it keeps happening.</p>
         </div>`;
     }
-  }, 12000);
+  }, 60000);
 
   onSnapshot(publicQuery, (snap)=>{
     clearTimeout(timeoutId);
@@ -126,7 +128,7 @@ function getFiltered(){
 export function renderGrid(){
   const grid = document.getElementById('grid');
   if(state.loading){
-    grid.innerHTML = '<div class="loading">Loading listings…</div>';
+    grid.innerHTML = '<div class="loading"><div class="spinner"></div>Loading listings…</div>';
     return;
   }
   const items = getFiltered();

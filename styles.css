@@ -138,3 +138,11 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 80px;}
 .toast.show{opacity:1;}
 
 .loading{grid-column:1/-1;text-align:center;padding:60px 0;color:var(--ink-soft);font-size:13px;}
+.spinner{
+  width:32px;height:32px;margin:0 auto 14px;
+  border:3px solid var(--line);border-top-color:var(--green);
+  border-radius:50%;animation:spin 0.8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-slow h3{color:var(--ink);font-size:15px;margin:0 0 6px;}
+.loading-slow p{color:var(--ink-soft);font-size:13px;max-width:280px;margin:0 auto;}
