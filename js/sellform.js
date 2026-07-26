@@ -2,7 +2,7 @@ import {
   collection, doc, addDoc, updateDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { db } from "./firebase-config.js";
-import { state, CATEGORIES, PHONE_RE } from "./state.js";
+import { state, PHONE_RE } from "./state.js";
 import { toast, openOverlay, closeOverlay, compressImage } from "./ui-helpers.js";
 
 export function openSellForm(product){
@@ -16,7 +16,7 @@ export function openSellForm(product){
   document.getElementById('sellTitle').textContent = product ? 'Edit listing' : 'List a product';
   document.getElementById('sellError').style.display = 'none';
   document.getElementById('pName').value = product ? product.name : '';
-  document.getElementById('pCategory').value = product ? product.category : CATEGORIES[0];
+  document.getElementById('pCategory').value = product ? product.category : "";
   document.getElementById('pPrice').value = product ? product.price : '';
   document.getElementById('pDesc').value = product ? product.description : '';
   document.getElementById('photoDropText').innerHTML = product && product.photo ? `<img src="${product.photo}">` : 'Tap to upload a photo';
@@ -44,6 +44,11 @@ export function initSellForm(){
     const price = Number(document.getElementById('pPrice').value);
     const description = document.getElementById('pDesc').value.trim();
 
+    if(!category){
+      errEl.textContent = 'Please select a category for your product.';
+      errEl.style.display = 'block';
+      return;
+    }
     if(!name || !price || price <= 0 || !state.photoData){
       errEl.textContent = 'Please add a photo, name, and a valid price.';
       errEl.style.display = 'block';

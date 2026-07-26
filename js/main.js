@@ -7,6 +7,19 @@ import { populateCategorySelect, renderChips, startPublicFeed, initSearchAndFilt
 import { updateAuthUI, initAuthUI } from "./auth.js";
 import { startMyFeed, stopMyFeed, initDashboardUI } from "./dashboard.js";
 import { initSellForm } from "./sellform.js";
+import { initInstallBanner } from "./install-prompt.js";
+
+// Lets the site be installed as an app (Add to Home Screen) and makes
+// repeat loads instant by caching the shell. Never touches Firestore
+// or live data — see sw.js for exactly what it does and doesn't cache.
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('/sw.js').catch(()=>{
+      // If this fails (e.g. unsupported browser), the site still works
+      // normally — it just won't be installable as an app.
+    });
+  });
+}
 
 wireCloseButtons();
 populateCategorySelect();
@@ -15,6 +28,7 @@ initSearchAndFilters();
 initAuthUI();
 initDashboardUI();
 initSellForm();
+initInstallBanner();
 startPublicFeed();
 
 onAuthStateChanged(auth, (fbUser)=>{

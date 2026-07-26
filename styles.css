@@ -17,6 +17,14 @@ button{font-family:inherit;cursor:pointer;}
 input,select,textarea{font-family:inherit;}
 a{color:inherit;}
 
+.install-banner{
+  background:var(--ink);color:var(--bg);padding:10px 16px;display:flex;align-items:center;
+  justify-content:space-between;gap:12px;font-size:13px;position:sticky;top:0;z-index:50;
+}
+.install-banner-actions{display:flex;align-items:center;gap:10px;flex:none;}
+.install-btn{background:var(--marigold);color:var(--ink);border:none;border-radius:20px;padding:7px 14px;font-weight:700;font-size:12.5px;white-space:nowrap;}
+.install-dismiss{background:none;border:none;color:var(--bg);opacity:0.7;font-size:16px;line-height:1;padding:4px;}
+
 /* ---------- Header ---------- */
 header{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--line);}
 .header-inner{max-width:1100px;margin:0 auto;padding:14px 16px 10px;}

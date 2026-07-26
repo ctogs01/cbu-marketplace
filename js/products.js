@@ -60,6 +60,7 @@ function applyAvatar(slot, avatar){
 
 export function populateCategorySelect(){
   document.getElementById('pCategory').innerHTML =
+    `<option value="" disabled selected>Select category</option>` +
     CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
 }
 

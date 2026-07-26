@@ -4,11 +4,28 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CBU Marketplace</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#E8A33D">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="CBU Market">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+
+<div class="install-banner" id="installBanner" style="display:none;">
+  <span id="installBannerText">Install CBU Marketplace as an app for quicker access.</span>
+  <div class="install-banner-actions">
+    <button class="install-btn" id="installBtn">Install</button>
+    <button class="install-dismiss" id="installDismiss">✕</button>
+  </div>
+</div>
 
 <header>
   <div class="header-inner">
@@ -40,6 +57,23 @@
 </main>
 
 <button class="fab" id="fabSell" style="display:none;">+ Sell</button>
+
+<!-- iOS install instructions (Safari doesn't support automatic install prompts) -->
+<div class="overlay" id="iosInstallOverlay" data-layer="top">
+  <div class="sheet">
+    <button class="sheet-close" data-close="iosInstallOverlay">✕</button>
+    <h2>Install CBU Marketplace</h2>
+    <p style="font-size:14px;line-height:1.6;color:var(--ink-soft);">
+      iPhone's Safari doesn't allow apps to install themselves automatically, so it's a couple of manual taps:
+    </p>
+    <ol style="font-size:14px;line-height:1.8;color:var(--ink);padding-left:20px;">
+      <li>Tap the <strong>Share</strong> button (the square with an arrow, in the bottom toolbar)</li>
+      <li>Scroll down and tap <strong>Add to Home Screen</strong></li>
+      <li>Tap <strong>Add</strong> in the top right</li>
+    </ol>
+    <p style="font-size:13px;color:var(--ink-soft);">The CBU Marketplace icon will then appear on your home screen like any other app.</p>
+  </div>
+</div>
 
 <!-- Auth: log in / sign up -->
 <div class="overlay" id="authOverlay" data-layer="base">
