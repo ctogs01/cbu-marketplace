@@ -3,7 +3,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { db } from "./firebase-config.js";
 import { state, PHONE_RE } from "./state.js";
-import { toast, openOverlay, closeOverlay, compressImage } from "./ui-helpers.js";
+import { toast, openOverlay, closeOverlay, compressImage, safeImageSrc } from "./ui-helpers.js";
 
 export function openSellForm(product){
   if(!state.user){ toast('Please log in first'); return; }
@@ -19,7 +19,7 @@ export function openSellForm(product){
   document.getElementById('pCategory').value = product ? product.category : "";
   document.getElementById('pPrice').value = product ? product.price : '';
   document.getElementById('pDesc').value = product ? product.description : '';
-  document.getElementById('photoDropText').innerHTML = product && product.photo ? `<img src="${product.photo}">` : 'Tap to upload a photo';
+  document.getElementById('photoDropText').innerHTML = product && product.photo ? `<img src="${safeImageSrc(product.photo)}">` : 'Tap to upload a photo';
   document.getElementById('photoInput').value = '';
   openOverlay('sellOverlay');
 }

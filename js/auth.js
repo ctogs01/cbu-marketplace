@@ -3,11 +3,11 @@ import {
   signOut, updateProfile
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
 import {
-  doc, setDoc, getDoc
+  doc, setDoc, getDoc, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { auth, db } from "./firebase-config.js";
 import { state, EMAIL_SUFFIX, PHONE_RE } from "./state.js";
-import { toast, openOverlay, closeOverlay, compressImage } from "./ui-helpers.js";
+import { toast, openOverlay, closeOverlay, compressImage, safeImageSrc } from "./ui-helpers.js";
 import { renderDashboard } from "./dashboard.js";
 
 let authMode = 'login';
@@ -66,7 +66,7 @@ export function initAuthUI(){
   document.getElementById('dashAvatarEdit').addEventListener('click', ()=>{
     document.getElementById('avatarError').style.display = 'none';
     document.getElementById('avatarDropText').innerHTML = state.user?.avatar
-      ? `<img src="${state.user.avatar}">`
+      ? `<img src="${safeImageSrc(state.user.avatar)}">`
       : 'Tap to upload a photo';
     document.getElementById('avatarInput').value = '';
     pendingAvatar = state.user?.avatar || null;
@@ -111,10 +111,13 @@ async function handleAuthSubmit(){
     if(authMode === 'signup'){
       const nameDoc = await getDoc(doc(db, 'usernames', lower));
       if(nameDoc.exists()) throw { code: 'name-taken' };
+      const phoneDoc = await getDoc(doc(db, 'phones', phone));
+      if(phoneDoc.exists()) throw { code: 'phone-taken' };
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       await updateProfile(cred.user, { displayName: name });
       await setDoc(doc(db, 'usernames', lower), { uid: cred.user.uid, name });
       await setDoc(doc(db, 'users', cred.user.uid), { phone });
+      await setDoc(doc(db, 'phones', phone), { uid: cred.user.uid });
       toast('Account created — welcome!');
     } else {
       await signInWithEmailAndPassword(auth, email, pass);
@@ -124,6 +127,7 @@ async function handleAuthSubmit(){
   }catch(e){
     let msg = 'Something went wrong. Please try again.';
     if(e.code === 'name-taken' || e.code === 'auth/email-already-in-use') msg = 'That name is already taken. Try logging in instead.';
+    else if(e.code === 'phone-taken') msg = 'That WhatsApp number is already registered to another account.';
     else if(e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password') msg = 'Incorrect name or password.';
     else if(e.code === 'auth/user-not-found') msg = 'No account with that name. Try signing up instead.';
     else if(e.code === 'auth/weak-password') msg = 'Password should be at least 6 characters.';
@@ -156,13 +160,31 @@ async function handleAvatarSave(){
 async function handlePhoneSave(){
   const val = document.getElementById('phoneInput').value.trim();
   const errEl = document.getElementById('phoneError');
+  const btn = document.getElementById('phoneSubmit');
   if(!PHONE_RE.test(val)){
     errEl.textContent = 'Enter a valid number with country code, e.g. +26096xxxxxxxx';
     errEl.style.display = 'block';
     return;
   }
+  const oldPhone = state.user.phone;
+  if(val === oldPhone){
+    closeOverlay('phoneOverlay');
+    return;
+  }
+  btn.disabled = true; btn.textContent = 'Saving…';
   try{
+    const claimDoc = await getDoc(doc(db, 'phones', val));
+    if(claimDoc.exists() && claimDoc.data().uid !== state.user.uid){
+      errEl.textContent = 'This number is already registered to another account.';
+      errEl.style.display = 'block';
+      btn.disabled = false; btn.textContent = 'Save';
+      return;
+    }
     await setDoc(doc(db, 'users', state.user.uid), { phone: val }, { merge: true });
+    await setDoc(doc(db, 'phones', val), { uid: state.user.uid });
+    if(oldPhone && oldPhone !== val){
+      await deleteDoc(doc(db, 'phones', oldPhone)).catch(()=>{}); // free up the old number
+    }
     state.user.phone = val;
     closeOverlay('phoneOverlay');
     renderDashboard();
@@ -171,4 +193,5 @@ async function handlePhoneSave(){
     errEl.textContent = 'Could not save — try again.';
     errEl.style.display = 'block';
   }
+  btn.disabled = false; btn.textContent = 'Save';
 }

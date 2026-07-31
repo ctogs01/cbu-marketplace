@@ -171,6 +171,27 @@
   </div>
 </div>
 
+<!-- Add/edit a time-limited discount -->
+<div class="overlay" id="discountOverlay" data-layer="top">
+  <div class="sheet">
+    <button class="sheet-close" data-close="discountOverlay">✕</button>
+    <h2>Discount price</h2>
+    <div id="discountError" class="form-error" style="display:none;"></div>
+    <p class="hint" id="discountOriginalPrice" style="margin-bottom:14px;"></p>
+    <p class="hint" id="discountStatus" style="margin-bottom:14px;color:var(--clay);"></p>
+    <div class="field">
+      <label>Discount price (ZMW)</label>
+      <input type="number" id="discountPriceInput" placeholder="e.g. 100" min="0">
+    </div>
+    <div class="field">
+      <label>Run discount for</label>
+      <select id="discountDuration"></select>
+    </div>
+    <button class="btn-primary" id="discountSubmit">Save discount</button>
+    <button class="btn-secondary" id="discountRemoveBtn" style="display:none;color:var(--clay);border-color:var(--clay);">Remove discount</button>
+  </div>
+</div>
+
 <!-- My Shop dashboard -->
 <div class="overlay" id="dashOverlay" data-layer="base">
   <div class="sheet">

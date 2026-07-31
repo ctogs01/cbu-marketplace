@@ -13,10 +13,34 @@ export function closeOverlay(id){
   document.getElementById(id).classList.remove('open');
 }
 
+// Safe for BOTH text-node content (e.g. a product name shown as text)
+// AND attribute values (e.g. alt="..."). The plain textContent->innerHTML
+// trick alone only neutralizes < > & — it does NOT escape quote
+// characters, which matters wherever a value is placed inside a quoted
+// HTML attribute. Encoding quotes here closes that gap everywhere this
+// function is already used, without needing a second "attribute-safe"
+// variant sprinkled through the codebase.
 export function escapeHtml(s){
   const d = document.createElement('div');
   d.textContent = s ?? '';
-  return d.innerHTML;
+  return d.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+}
+
+// Photo/avatar fields should always be a browser-generated image data
+// URL (that's all our own upload code ever produces). Firestore's
+// security rules only check WHO can write a field, not what shape the
+// value takes — so this is a defense-in-depth check before we ever
+// render one of these as an <img src>, in case a field was ever set to
+// something else by a means other than our own upload flow.
+export function isValidImageDataUrl(s){
+  return typeof s === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,/.test(s);
+}
+
+// The one place every file should get a safe <img src> value from.
+// Returns '' for anything that isn't a well-formed image data URL,
+// so a tampered field renders as a blank image instead of executing.
+export function safeImageSrc(url){
+  return isValidImageDataUrl(url) ? escapeHtml(url) : '';
 }
 
 export function byNewest(a, b){

@@ -72,6 +72,11 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 80px;}
   font-size:13px;padding:4px 10px 4px 14px;border-radius:3px;transform:rotate(-2deg);position:relative;
 }
 .tag::before{content:'';position:absolute;left:4px;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:var(--bg);border:1px solid rgba(0,0,0,0.15);}
+.tag-discount{background:var(--clay);color:#fff;}
+.tag-discount::before{background:var(--bg);}
+.price-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.price-original{font-size:12px;color:var(--ink-soft);text-decoration:line-through;}
+.discount-countdown{font-size:11px;color:var(--clay);font-weight:600;margin-top:2px;}
 .sold-stamp{position:absolute;top:10px;right:10px;background:var(--clay);color:#fff;font-family:'Archivo Black',sans-serif;font-size:11px;padding:4px 9px;border-radius:4px;transform:rotate(4deg);letter-spacing:0.03em;}
 
 .empty{grid-column:1/-1;text-align:center;padding:60px 16px;color:var(--ink-soft);}

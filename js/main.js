@@ -8,6 +8,7 @@ import { updateAuthUI, initAuthUI } from "./auth.js";
 import { startMyFeed, stopMyFeed, initDashboardUI } from "./dashboard.js";
 import { initSellForm } from "./sellform.js";
 import { initInstallBanner } from "./install-prompt.js";
+import { initDiscountForm } from "./discount.js";
 
 // Lets the site be installed as an app (Add to Home Screen) and makes
 // repeat loads instant by caching the shell. Never touches Firestore
@@ -29,6 +30,7 @@ initAuthUI();
 initDashboardUI();
 initSellForm();
 initInstallBanner();
+initDiscountForm();
 startPublicFeed();
 
 onAuthStateChanged(auth, (fbUser)=>{

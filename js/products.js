@@ -4,7 +4,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { db } from "./firebase-config.js";
 import { state, CATEGORIES } from "./state.js";
-import { toast, openOverlay, closeOverlay, escapeHtml, byNewest } from "./ui-helpers.js";
+import { toast, openOverlay, closeOverlay, escapeHtml, byNewest, safeImageSrc } from "./ui-helpers.js";
+import { isDiscountActive, formatTimeRemaining } from "./discount.js";
 
 // Avatars are looked up live (not frozen onto each listing) so that
 // changing your profile picture updates instantly everywhere, including
@@ -52,9 +53,10 @@ function fillAvatarSlots(root){
 }
 
 function applyAvatar(slot, avatar){
-  if(avatar){
+  const safe = safeImageSrc(avatar);
+  if(safe){
     const cls = slot.dataset.avatarClass;
-    slot.outerHTML = `<img class="${cls}" src="${avatar}" alt="" data-avatar-uid="${slot.dataset.avatarUid}">`;
+    slot.outerHTML = `<img class="${cls}" src="${safe}" alt="" data-avatar-uid="${slot.dataset.avatarUid}">`;
   }
 }
 
@@ -126,6 +128,19 @@ function getFiltered(){
   });
 }
 
+function priceTagHtml(p, includeCountdown){
+  if(isDiscountActive(p)){
+    const countdown = includeCountdown ? `<div class="discount-countdown">${formatTimeRemaining(p)}</div>` : '';
+    return `
+      <div class="price-row">
+        <span class="tag tag-discount">K${p.discountPrice}</span>
+        <span class="price-original">K${p.price}</span>
+      </div>
+      ${countdown}`;
+  }
+  return `<span class="tag">K${p.price}</span>`;
+}
+
 export function renderGrid(){
   const grid = document.getElementById('grid');
   if(state.loading){
@@ -139,11 +154,11 @@ export function renderGrid(){
   }
   grid.innerHTML = items.map(p => `
     <button class="card" data-id="${p.id}">
-      <img class="card-photo" src="${p.photo || ''}" alt="${escapeHtml(p.name)}">
+      <img class="card-photo" src="${safeImageSrc(p.photo)}" alt="${escapeHtml(p.name)}">
       <div class="card-body">
         <div class="card-cat">${escapeHtml(p.category)}</div>
         <div class="card-name">${escapeHtml(p.name)}</div>
-        <span class="tag">K${p.price}</span>
+        ${priceTagHtml(p, false)}
         <div class="card-seller">
           <span data-avatar-uid="${p.sellerUid}" data-avatar-class="card-avatar"></span>
           <span>by ${escapeHtml(p.sellerName)}</span>
@@ -170,10 +185,10 @@ export function openDetail(id){
 
   document.getElementById('detailSheet').innerHTML = `
     <button class="sheet-close" data-close="detailOverlay">✕</button>
-    <img class="detail-photo" src="${p.photo || ''}" alt="${escapeHtml(p.name)}">
+    <img class="detail-photo" src="${safeImageSrc(p.photo)}" alt="${escapeHtml(p.name)}">
     <div class="detail-cat">${escapeHtml(p.category)}</div>
     <div class="detail-name">${escapeHtml(p.name)}</div>
-    <span class="tag">K${p.price}</span>
+    ${priceTagHtml(p, true)}
     ${p.sold ? '<span class="sold-stamp" style="position:static;display:inline-block;margin-left:8px;">SOLD</span>' : ''}
     <div class="detail-desc">${escapeHtml(p.description) || 'No description provided.'}</div>
     <div class="detail-seller">
@@ -186,6 +201,7 @@ export function openDetail(id){
     ${isOwner ? `
       <div class="owner-actions">
         <button id="editBtn">Edit</button>
+        <button id="discountBtn">Discount</button>
         <button id="soldBtn">${p.sold ? 'Mark available' : 'Mark sold'}</button>
         <button class="danger" id="deleteBtn">Delete</button>
       </div>` : ''}
@@ -200,6 +216,11 @@ export function openDetail(id){
       closeOverlay('detailOverlay');
       const { openSellForm } = await import('./sellform.js');
       openSellForm(p);
+    });
+    document.getElementById('discountBtn').addEventListener('click', async ()=>{
+      closeOverlay('detailOverlay');
+      const { openDiscountForm } = await import('./discount.js');
+      openDiscountForm(p);
     });
     document.getElementById('soldBtn').addEventListener('click', async ()=>{
       try{

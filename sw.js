@@ -21,6 +21,7 @@ const SHELL_FILES = [
   '/js/dashboard.js',
   '/js/sellform.js',
   '/js/install-prompt.js',
+  '/js/discount.js',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
 ];

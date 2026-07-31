@@ -4,8 +4,9 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { db } from "./firebase-config.js";
 import { state } from "./state.js";
-import { toast, closeOverlay, escapeHtml, byNewest } from "./ui-helpers.js";
+import { toast, closeOverlay, escapeHtml, byNewest, safeImageSrc } from "./ui-helpers.js";
 import { openDetail } from "./products.js";
+import { isDiscountActive, formatTimeRemaining } from "./discount.js";
 
 let unsubMine = null;
 
@@ -26,16 +27,24 @@ export function stopMyFeed(){
 }
 
 function dashItemHtml(p, sold){
+  const priceLine = isDiscountActive(p)
+    ? `K${p.discountPrice} <span style="text-decoration:line-through;color:var(--ink-soft);">K${p.price}</span> · ${escapeHtml(p.category)}`
+    : `K${p.price} · ${escapeHtml(p.category)}`;
+  const discountLine = isDiscountActive(p)
+    ? `<div class="discount-countdown">${formatTimeRemaining(p)}</div>`
+    : '';
   return `
     <div class="dash-item">
-      <img src="${p.photo || ''}" alt="">
+      <img src="${safeImageSrc(p.photo)}" alt="">
       <div class="dash-item-body">
         <div class="n">${escapeHtml(p.name)}</div>
-        <div class="p">K${p.price} · ${escapeHtml(p.category)}</div>
+        <div class="p">${priceLine}</div>
+        ${discountLine}
       </div>
       <div class="dash-item-actions">
         <button data-view="${p.id}">View</button>
         <button data-edit="${p.id}">Edit</button>
+        <button data-discount="${p.id}">Discount</button>
         <button data-toggle="${p.id}">${sold ? 'Relist' : 'Sold'}</button>
         <button data-delete="${p.id}">Delete</button>
       </div>
@@ -80,6 +89,12 @@ export function renderDashboard(){
     closeOverlay('dashOverlay');
     const { openSellForm } = await import('./sellform.js');
     openSellForm(p);
+  }));
+  document.querySelectorAll('#dashOverlay [data-discount]').forEach(b=>b.addEventListener('click', async ()=>{
+    const p = state.myProducts.find(x => x.id === b.dataset.discount);
+    closeOverlay('dashOverlay');
+    const { openDiscountForm } = await import('./discount.js');
+    openDiscountForm(p);
   }));
   document.querySelectorAll('#dashOverlay [data-toggle]').forEach(b=>b.addEventListener('click', async ()=>{
     const p = state.myProducts.find(x => x.id === b.dataset.toggle);
