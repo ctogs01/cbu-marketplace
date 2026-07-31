@@ -127,7 +127,7 @@ async function handleAuthSubmit(){
   }catch(e){
     let msg = 'Something went wrong. Please try again.';
     if(e.code === 'name-taken' || e.code === 'auth/email-already-in-use') msg = 'That name is already taken. Try logging in instead.';
-    else if(e.code === 'phone-taken') msg = 'That WhatsApp number is already registered to another account.';
+    else if(e.code === 'phone-taken') msg = 'That number is already in use. Try logging in instead.';
     else if(e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password') msg = 'Incorrect name or password.';
     else if(e.code === 'auth/user-not-found') msg = 'No account with that name. Try signing up instead.';
     else if(e.code === 'auth/weak-password') msg = 'Password should be at least 6 characters.';

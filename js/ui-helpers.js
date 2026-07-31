@@ -43,10 +43,16 @@ export function safeImageSrc(url){
   return isValidImageDataUrl(url) ? escapeHtml(url) : '';
 }
 
+// A listing's position in the feed is based on whichever is more
+// recent: when it was first posted, or the last time it was bumped.
+export function effectiveTimestamp(p){
+  const created = p.createdAt?.toMillis ? p.createdAt.toMillis() : 0;
+  const bumped = p.lastBumpedAt?.toMillis ? p.lastBumpedAt.toMillis() : 0;
+  return Math.max(created, bumped);
+}
+
 export function byNewest(a, b){
-  const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-  const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-  return tb - ta;
+  return effectiveTimestamp(b) - effectiveTimestamp(a);
 }
 
 // Every overlay with data-close="someId" closes that overlay when clicked.

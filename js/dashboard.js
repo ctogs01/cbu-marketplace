@@ -35,11 +35,13 @@ function dashItemHtml(p, sold){
     : '';
   return `
     <div class="dash-item">
-      <img src="${safeImageSrc(p.photo)}" alt="">
-      <div class="dash-item-body">
-        <div class="n">${escapeHtml(p.name)}</div>
-        <div class="p">${priceLine}</div>
-        ${discountLine}
+      <div class="dash-item-top">
+        <img src="${safeImageSrc(p.photo)}" alt="">
+        <div class="dash-item-body">
+          <div class="n">${escapeHtml(p.name)}</div>
+          <div class="p">${priceLine}</div>
+          ${discountLine}
+        </div>
       </div>
       <div class="dash-item-actions">
         <button data-view="${p.id}">View</button>
