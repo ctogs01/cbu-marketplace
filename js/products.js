@@ -1,11 +1,30 @@
 import {
-  collection, doc, getDoc, query, where, onSnapshot,
+  collection, doc, getDoc, query, where, orderBy, limit, onSnapshot,
   updateDoc, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { db } from "./firebase-config.js";
 import { state, CATEGORIES } from "./state.js";
-import { toast, openOverlay, closeOverlay, escapeHtml, byNewest, safeImageSrc } from "./ui-helpers.js";
+import { toast, openOverlay, closeOverlay, escapeHtml, safeImageSrc } from "./ui-helpers.js";
 import { isDiscountActive, formatTimeRemaining } from "./discount.js";
+
+// Normal browsing loads a small page at a time (fast, and stays fast
+// no matter how many listings exist). While actively searching or
+// filtering, we widen the pool substantially so search can still find
+// things beyond just the first page — Firestore has no full-text
+// search, so this stays a client-side filter over a larger server-side
+// pool rather than a true server-side search.
+const PAGE_SIZE = 16;
+const FILTER_POOL_SIZE = 300;
+
+let currentLimit = PAGE_SIZE;
+let unsubFeed = null;
+let hasMore = true;
+let loadingMore = false;
+let filterDebounceTimer = null;
+
+function isFiltering(){
+  return !!(state.search || state.activeCategory || state.minPrice != null || state.maxPrice != null);
+}
 
 // Avatars are looked up live (not frozen onto each listing) so that
 // changing your profile picture updates instantly everywhere, including
@@ -76,43 +95,93 @@ export function renderChips(){
     btn.addEventListener('click', ()=>{
       state.activeCategory = btn.dataset.cat === 'All' ? null : btn.dataset.cat;
       renderChips();
-      renderGrid();
+      subscribeFeed();
     });
   });
 }
 
-// Live public feed — the query itself only ever asks Firestore for
+// Live feed — server-side ordered and limited, so it stays fast no
+// matter how many listings exist. The query itself only ever asks for
 // non-sold listings, so sold items are never sent to other visitors.
-export function startPublicFeed(){
-  const publicQuery = query(collection(db, 'products'), where('sold', '==', false));
+function subscribeFeed(){
+  if(unsubFeed) unsubFeed();
 
-  // Campus connections can be genuinely slow, not just broken — so we
-  // give it a full minute before saying anything's wrong, and the
-  // spinner keeps spinning the whole time either way so it never looks
-  // like the page has frozen.
-  const timeoutId = setTimeout(()=>{
-    if(state.loading){
-      document.getElementById('grid').innerHTML = `
-        <div class="empty loading-slow">
-          <div class="spinner"></div>
-          <h3>This is taking longer than expected</h3>
-          <p>Your connection to the site may be slow. Still trying — you can also refresh, or switch networks (e.g. wifi to mobile data) if it keeps happening.</p>
-        </div>`;
-    }
-  }, 60000);
+  const effectiveLimit = isFiltering() ? FILTER_POOL_SIZE : currentLimit;
+  const publicQuery = query(
+    collection(db, 'products'),
+    where('sold', '==', false),
+    orderBy('createdAt', 'desc'),
+    limit(effectiveLimit)
+  );
 
-  onSnapshot(publicQuery, (snap)=>{
-    clearTimeout(timeoutId);
-    state.products = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort(byNewest);
+  // Only escalate to the "taking longer than expected" message when
+  // there's genuinely nothing on screen yet — ordinary refetches
+  // (typing a search, scrolling for more) shouldn't ever blank out
+  // what's already showing.
+  let timeoutId = null;
+  if(state.products.length === 0){
+    timeoutId = setTimeout(()=>{
+      if(state.loading){
+        document.getElementById('grid').innerHTML = `
+          <div class="empty loading-slow">
+            <div class="spinner"></div>
+            <h3>This is taking longer than expected</h3>
+            <p>Your connection to the site may be slow. Still trying — you can also refresh, or switch networks (e.g. wifi to mobile data) if it keeps happening.</p>
+          </div>`;
+      }
+    }, 60000);
+  }
+
+  unsubFeed = onSnapshot(publicQuery, (snap)=>{
+    if(timeoutId) clearTimeout(timeoutId);
+    state.products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    hasMore = snap.docs.length === effectiveLimit; // got a full page — there might be more
     state.loading = false;
+    loadingMore = false;
     renderGrid();
   }, (err)=>{
-    clearTimeout(timeoutId);
+    if(timeoutId) clearTimeout(timeoutId);
     console.error(err);
     state.loading = false;
-    document.getElementById('grid').innerHTML =
-      '<div class="empty"><h3>Could not load listings</h3><p>Check your connection and refresh.</p></div>';
+    loadingMore = false;
+    if(state.products.length === 0){
+      document.getElementById('grid').innerHTML =
+        '<div class="empty"><h3>Could not load listings</h3><p>Check your connection and refresh.</p></div>';
+    } else {
+      toast('Could not refresh listings — showing what was already loaded');
+    }
   });
+}
+
+// Automatically loads the next page when the sentinel near the bottom
+// of the grid scrolls into view. Disabled while actively filtering,
+// since filtering already fetches a much larger pool up front.
+function setupInfiniteScroll(){
+  const sentinel = document.getElementById('scrollSentinel');
+  if(!sentinel) return;
+  const observer = new IntersectionObserver((entries)=>{
+    if(entries[0].isIntersecting && hasMore && !loadingMore && !state.loading && !isFiltering()){
+      loadingMore = true;
+      currentLimit += PAGE_SIZE;
+      renderGrid(); // shows the inline "loading more" row immediately
+      subscribeFeed();
+    }
+  }, { rootMargin: '400px' }); // start loading a bit before the user actually hits bottom
+  observer.observe(sentinel);
+}
+
+export function startPublicFeed(){
+  subscribeFeed();
+  setupInfiniteScroll();
+}
+
+// Search/category/price changes need a fresh server query (since
+// filtering switches the fetch between a small page and a much larger
+// pool) — debounced for typing so it doesn't refetch on every
+// keystroke, immediate for deliberate actions like tapping a category.
+function refetchDebounced(){
+  clearTimeout(filterDebounceTimer);
+  filterDebounceTimer = setTimeout(subscribeFeed, 350);
 }
 
 function getFiltered(){
@@ -152,6 +221,9 @@ export function renderGrid(){
     grid.innerHTML = `<div class="empty"><h3>Nothing here yet</h3><p>${state.products.length===0 ? 'Be the first to list a product.' : 'Try a different search or filter.'}</p></div>`;
     return;
   }
+  const loadMoreRow = loadingMore
+    ? '<div class="loading-more"><div class="spinner"></div>Loading more…</div>'
+    : '';
   grid.innerHTML = items.map(p => `
     <button class="card" data-id="${p.id}">
       <img class="card-photo" src="${safeImageSrc(p.photo)}" alt="${escapeHtml(p.name)}">
@@ -165,7 +237,7 @@ export function renderGrid(){
         </div>
       </div>
     </button>
-  `).join('');
+  `).join('') + loadMoreRow;
   grid.querySelectorAll('.card').forEach(card=>{
     card.addEventListener('click', ()=>openDetail(card.dataset.id));
   });
@@ -245,7 +317,8 @@ export function openDetail(id){
 export function initSearchAndFilters(){
   document.getElementById('searchInput').addEventListener('input', (e)=>{
     state.search = e.target.value.trim();
-    renderGrid();
+    renderGrid(); // instant re-filter of what's already loaded, while the wider pool fetches in the background
+    refetchDebounced();
   });
   document.getElementById('filterToggle').addEventListener('click', ()=>{
     document.getElementById('priceFilter').classList.toggle('open');
@@ -254,15 +327,18 @@ export function initSearchAndFilters(){
   document.getElementById('minPrice').addEventListener('input', (e)=>{
     state.minPrice = e.target.value === '' ? null : Number(e.target.value);
     renderGrid();
+    refetchDebounced();
   });
   document.getElementById('maxPrice').addEventListener('input', (e)=>{
     state.maxPrice = e.target.value === '' ? null : Number(e.target.value);
     renderGrid();
+    refetchDebounced();
   });
   document.getElementById('clearPrice').addEventListener('click', ()=>{
     state.minPrice = null; state.maxPrice = null;
     document.getElementById('minPrice').value = '';
     document.getElementById('maxPrice').value = '';
     renderGrid();
+    subscribeFeed();
   });
 }

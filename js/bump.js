@@ -3,12 +3,21 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { db } from "./firebase-config.js";
 import { state } from "./state.js";
-import { toast, effectiveTimestamp } from "./ui-helpers.js";
+import { toast } from "./ui-helpers.js";
 
 const BUMP_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
+// Bumping refreshes createdAt itself rather than a separate field — a
+// bumped listing is, for feed-ordering purposes, treated exactly like a
+// freshly-posted one. This is what lets the public feed be sorted and
+// paginated directly by Firestore (fast, scales with listing count)
+// instead of being computed client-side across two different fields.
+function eligibleTimestamp(p){
+  return p.createdAt?.toMillis ? p.createdAt.toMillis() : 0;
+}
+
 export function isBumpEligible(p){
-  return (Date.now() - effectiveTimestamp(p)) >= BUMP_COOLDOWN_MS;
+  return (Date.now() - eligibleTimestamp(p)) >= BUMP_COOLDOWN_MS;
 }
 
 // One button bumps everything eligible at once, instead of the seller
@@ -30,7 +39,7 @@ export function initBumpButton(){
     try{
       const batch = writeBatch(db);
       eligible.forEach(p=>{
-        batch.update(doc(db, 'products', p.id), { lastBumpedAt: serverTimestamp() });
+        batch.update(doc(db, 'products', p.id), { createdAt: serverTimestamp() });
       });
       await batch.commit();
       toast(`${eligible.length} listing${eligible.length > 1 ? 's' : ''} bumped to top`);
